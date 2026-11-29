@@ -1175,7 +1175,7 @@ function loadData() {
             let info = `${data.flights.length} Abflüge`;
             if (ageMin > 30) {
                 info = (hour >= 22 || hour < 3)
-                    ? 'Nachtpause, Updates ab ca. 03:00 Uhr'
+                    ? 'Nachtpause, Updates ab ca. 04:00 Uhr'
                     : `Achtung: Daten sind ${Math.round(ageMin)} Min. alt`;
             }
             document.getElementById('updateInfo').innerHTML = `Letztes Update: <b>${data.updated_at} Uhr</b> (${data.source})<br>${info}`;
