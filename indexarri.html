@@ -344,7 +344,15 @@ h1 { color: var(--heading-color); font-size: 1.4rem; margin: 0; }
 .search-container.has-text .clear-search-btn { display: flex; }
 
 /* Filter */
-.filter-container { margin-bottom: 15px; display: flex; gap: 5px; }
+/* Filterleiste beim Scrollen oben fixiert (schwebt über der Liste) */
+.filter-container {
+    position: sticky; top: 0; z-index: 60;
+    display: flex; gap: 5px;
+    margin: 0 -12px 15px; padding: 8px 12px;
+    background: var(--bg-color);
+    transition: box-shadow .2s ease;
+}
+.filter-container.stuck { box-shadow: 0 6px 10px -6px rgba(0,0,0,.35); }
 .filter-btn {
     flex: 1; min-width: 0; padding: 10px 4px; border: none; border-radius: 8px; cursor: pointer;
     font-weight: bold; font-size: 0.82rem; text-align: center; background: var(--filter-bg); color: var(--text-color);
@@ -1955,6 +1963,54 @@ requestAnimationFrame(function () {
     });
     // Zurück-Navigation (Seite aus dem Cache): Button wieder auf Ankünfte
     window.addEventListener('pageshow', e => { if (e.persisted) card.classList.add('is-flipped'); });
+})();
+
+/* ---------- Filterleiste: Schatten beim Fixieren + Wischen zwischen den Filtern ---------- */
+(function () {
+    const bar = document.querySelector('.filter-container');
+    if (!bar) return;
+
+    function updateStuck() {
+        const top = bar.getBoundingClientRect().top;
+        bar.classList.toggle('stuck', top <= 0 && window.scrollY > 0);
+    }
+    window.addEventListener('scroll', updateStuck, { passive: true });
+    updateStuck();
+
+    // Elemente, bei denen Wischen etwas anderes bedeutet (Slider, Stundenrad, Eingaben, Menü)
+    const NO_SWIPE = 'input, textarea, select, .menu-box, .hour-wheel-menu-container, .slider, [role="slider"], .step-slider, #stepSlider';
+    let sx = 0, sy = 0, st = 0, track = false;
+
+    function inHorizontalScroller(el) {
+        for (; el && el !== document.body; el = el.parentElement) {
+            if (el.scrollWidth > el.clientWidth + 4) {
+                const ox = getComputedStyle(el).overflowX;
+                if (ox === 'auto' || ox === 'scroll') return true;
+            }
+        }
+        return false;
+    }
+
+    document.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1) { track = false; return; }
+        const t = e.target;
+        track = !(t.closest && t.closest(NO_SWIPE)) && !inHorizontalScroller(t);
+        sx = e.touches[0].clientX; sy = e.touches[0].clientY; st = Date.now();
+    }, { passive: true });
+
+    document.addEventListener('touchend', e => {
+        if (!track) return;
+        track = false;
+        const t = e.changedTouches[0];
+        const dx = t.clientX - sx, dy = t.clientY - sy;
+        if (Date.now() - st > 700) return;
+        if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.6) return;
+        const btns = Array.from(bar.querySelectorAll('.filter-btn'));
+        const cur = btns.findIndex(b => b.classList.contains('active'));
+        const next = cur + (dx < 0 ? 1 : -1);     // nach links wischen = nächster Filter
+        if (cur < 0 || next < 0 || next >= btns.length) return;
+        btns[next].click();
+    }, { passive: true });
 })();
 </script>
 </body>
