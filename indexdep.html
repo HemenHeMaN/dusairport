@@ -332,6 +332,27 @@ h1 { color: var(--heading-color); font-size: 1.4rem; margin: 0; }
     font-variant-numeric: tabular-nums;
 }
 
+/* Tafel-Kopf: Überschrift = aktueller Zähler-Text, Zahl rechts; bei "Gelandet" Linie links / Charter rechts */
+.tf-header { align-items: center; }
+.tf-title {
+    flex: 1; min-width: 0;
+    font-size: clamp(1.05rem, 4.6vw, 1.7rem); line-height: 1.15; letter-spacing: .05em;
+}
+#remainLabel3 { display: none; }
+.tf-split { display: none; width: 100%; justify-content: space-between; align-items: center; gap: 12px; }
+.tf-split.show { display: flex; }
+.tf-split-item {
+    display: flex; align-items: center; gap: 10px;
+    font-family: var(--tf-display); font-weight: 700; text-transform: uppercase;
+    letter-spacing: .06em; font-size: clamp(1.05rem, 4.6vw, 1.7rem); color: var(--tf-text); line-height: 1;
+}
+.tf-split-item b {
+    font-family: var(--tf-data); font-size: 1.6rem; color: #fff;
+    padding: 3px 10px; border-radius: 2px; font-variant-numeric: tabular-nums;
+}
+.tf-split-linie b { background: var(--filter-active-linie); }
+.tf-split-charter b { background: var(--filter-active-charter); }
+
 /* Flugkarten (Design 1) */
 .flight-card {
     border-radius: 8px; padding: 12px; margin-bottom: 10px;
@@ -751,7 +772,11 @@ h1 { color: var(--heading-color); font-size: 1.4rem; margin: 0; }
 <div id="view3" class="view-section">
     <div class="tf-board">
         <div class="tf-header">
-            <h2 class="tf-title">Abflüge</h2>
+            <h2 class="tf-title" id="tfTitle">Noch zu starten (Alle)</h2>
+            <div class="tf-split" id="tfSplit">
+                <div class="tf-split-item tf-split-linie"><span>Terminal A</span><b id="tfDepA">0</b></div>
+                <div class="tf-split-item tf-split-charter"><b id="tfDepBC">0</b><span>Terminal B/C</span></div>
+            </div>
             <div class="tf-remain" id="remainBox3">
                 <span id="remainLabel3">Noch zu starten</span><b id="remainNum3">0</b>
             </div>
@@ -1367,6 +1392,27 @@ function updateRemaining() {
         document.getElementById('remainLabel' + n).textContent = label;
         document.getElementById('remainNum' + n).textContent = list.length;
     });
+
+    // Tafel-Kopf: Überschrift = Zähler-Text; bei "Gestartet" Terminal A links, Terminal B/C rechts
+    const tfTitle = document.getElementById('tfTitle');
+    const tfSplit = document.getElementById('tfSplit');
+    if (tfTitle && tfSplit) {
+        if (currentFilter === 'departed') {
+            let a = 0, bc = 0;
+            allFlights.forEach(f => {
+                if (String(f.status).toLowerCase() !== 'departed' || !isTodayFlight(f)) return;
+                if (f.type === 'Terminal B/C') bc++; else a++;
+            });
+            document.getElementById('tfDepA').textContent = a;
+            document.getElementById('tfDepBC').textContent = bc;
+            tfSplit.classList.add('show');
+            tfTitle.style.display = 'none';
+        } else {
+            tfSplit.classList.remove('show');
+            tfTitle.style.display = '';
+            tfTitle.textContent = label;
+        }
+    }
 }
 
 function applyFilter() {
