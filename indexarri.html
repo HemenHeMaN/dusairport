@@ -395,6 +395,7 @@ h1 { color: var(--heading-color); font-size: 1.4rem; margin: 0; }
     font-size: clamp(16px, 4.6vw, 26px); line-height: 1.15; letter-spacing: .05em;
 }
 #remainLabel3 { display: none; }
+.tf-sub { display: block; margin-top: 4px; font-size: 14px; font-weight: 600; letter-spacing: .04em; opacity: .8; line-height: 1.1; }
 #tfTitle { font-size: clamp(16px, 4.6vw, 26px); line-height: 1.15; letter-spacing: .05em; }
 #remainBox3 b { font-size: 27px; }
 .tf-split { display: none; width: 100%; justify-content: space-between; align-items: center; gap: 12px; }
@@ -1710,7 +1711,15 @@ function updateRemaining() {
         } else {
             tfSplit.classList.remove('show');
             tfTitle.style.display = '';
-            tfTitle.textContent = label;
+            // Hauptzeile + "(nächste X Std.)" klein in einer eigenen Zeile darunter
+            const mm = label.match(/^(.*?)\s*(\(nächste [^)]*\))$/);
+            tfTitle.textContent = mm ? mm[1] : label;
+            if (mm) {
+                const sub = document.createElement('span');
+                sub.className = 'tf-sub';
+                sub.textContent = mm[2];
+                tfTitle.appendChild(sub);
+            }
         }
     }
 }
