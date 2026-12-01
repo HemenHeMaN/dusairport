@@ -392,18 +392,20 @@ h1 { color: var(--heading-color); font-size: 1.4rem; margin: 0; }
 .tf-header { align-items: center; }
 .tf-title {
     flex: 1; min-width: 0;
-    font-size: clamp(1.05rem, 4.6vw, 1.7rem); line-height: 1.15; letter-spacing: .05em;
+    font-size: clamp(16px, 4.6vw, 26px); line-height: 1.15; letter-spacing: .05em;
 }
 #remainLabel3 { display: none; }
+#tfTitle { font-size: clamp(16px, 4.6vw, 26px); line-height: 1.15; letter-spacing: .05em; }
+#remainBox3 b { font-size: 27px; }
 .tf-split { display: none; width: 100%; justify-content: space-between; align-items: center; gap: 12px; }
 .tf-split.show { display: flex; }
 .tf-split-item {
     display: flex; align-items: center; gap: 10px;
     font-family: var(--tf-display); font-weight: 700; text-transform: uppercase;
-    letter-spacing: .06em; font-size: clamp(1.05rem, 4.6vw, 1.7rem); color: var(--tf-text); line-height: 1;
+    letter-spacing: .06em; font-size: clamp(16px, 4.6vw, 26px); color: var(--tf-text); line-height: 1;
 }
 .tf-split-item b {
-    font-family: var(--tf-data); font-size: 1.6rem; color: #fff;
+    font-family: var(--tf-data); font-size: 27px; color: #fff;
     padding: 3px 10px; border-radius: 2px; font-variant-numeric: tabular-nums;
 }
 .tf-split-linie b { background: var(--filter-active-linie); }
@@ -1697,8 +1699,8 @@ function updateRemaining() {
     if (tfTitle && tfSplit) {
         if (currentFilter === 'landed') {
             let l = 0, c = 0;
-            allFlights.forEach(f => {
-                if (String(f.status).toLowerCase() !== 'landed' || !isTodayFlight(f)) return;
+            // Gezählt wird genau die angezeigte Liste (letzte 5 / 10 / 15 laut Einstellung)
+            getFilteredList().forEach(f => {
                 if (effTypeOf(f) === 'Charter') c++; else l++;
             });
             document.getElementById('tfLandedLinie').textContent = l;
