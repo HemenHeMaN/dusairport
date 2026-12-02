@@ -1299,7 +1299,12 @@ function buildHistoryIndex(data) {
     historyAll = all;
 }
 
+// Die Prognose kommt jetzt vom Scraper (steht fertig in arrival.json). Die Seite lädt die Historie
+// nicht mehr herunter. Auf true setzen, um wieder eigene Prognosen aus der Historie zu rechnen.
+const USE_PAGE_HISTORY = false;
+
 function loadHistoryIfStale(force) {
+    if (!USE_PAGE_HISTORY) return;
     if (historyLoading) return;
     if (!force && historyLoadedAt && (Date.now() - historyLoadedAt) < HISTORY_REFRESH_MIN * 60000) return;
     historyLoading = true;

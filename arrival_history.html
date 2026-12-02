@@ -253,6 +253,7 @@
 
   <script>
     const FIREBASE_HISTORY_URL = 'https://dus-airport-default-rtdb.europe-west1.firebasedatabase.app/arrival_history.json';
+    const FIREBASE_PENDING_URL = FIREBASE_HISTORY_URL.replace('arrival_history.json', 'arrival_pending.json');
     
     let rawHistoryData = {};
     let flatFlightsList = [];
@@ -329,6 +330,12 @@
         
         const text = await response.text();
         rawHistoryData = JSON.parse(text) || {};
+        try {
+          // Heute gelandete Flüge liegen bis zum Tageslauf des Scrapers noch in arrival_pending
+          const pr = await fetch(FIREBASE_PENDING_URL, { cache: 'no-store' });
+          const pj = pr.ok ? await pr.json() : null;
+          mergePending(pj);
+        } catch (e) { /* nur Historie anzeigen */ }
         flattenData(rawHistoryData);
         
         updateKPIs();
@@ -344,6 +351,24 @@
       } finally {
         isLoading = false;
       }
+    }
+
+    // Vorgemerkte (heute gelandete) Flüge in die Historie einmischen, ohne Doppelte
+    function mergePending(pending) {
+      if (!pending || typeof pending !== 'object') return;
+      Object.values(pending).forEach(rec => {
+        if (!rec || !rec.flight_no) return;
+        const g = rawHistoryData[rec.flight_no] || (rawHistoryData[rec.flight_no] = { airline: rec.airline, city: rec.city, history: [] });
+        let list = Array.isArray(g.history) ? g.history : Object.values(g.history || {});
+        g.history = list;
+        const exists = list.some(e => e.date === rec.date && e.scheduled_time === rec.scheduled_time);
+        if (exists) return;
+        list.push({
+          date: rec.date || '', weekday: rec.weekday || '', scheduled_time: rec.scheduled_time || '',
+          gate: rec.gate || '', baggage: rec.baggage || '', type: rec.type || '',
+          city: rec.city || '', airline: rec.airline || ''
+        });
+      });
     }
 
     // Convert Nested Firebase Structure to Flat Array
