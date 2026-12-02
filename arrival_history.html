@@ -308,13 +308,15 @@
     }
 
     // Load Data
-    const REFRESH_MS = 2 * 60 * 1000;
+    const REFRESH_MS = 30 * 60 * 1000;   // Auswertung: nur alle 30 Min. nachladen (spart Firebase-Downloads)
+    let lastLoadAt = 0;
     const TAB_KEY = 'dus_history_tab';
     let isLoading = false;
 
     async function loadHistoryData(silent) {
       if (isLoading) return;
       isLoading = true;
+      lastLoadAt = Date.now();
       if (silent !== true) {
         document.getElementById('loadingBox').classList.remove('hidden');
         document.getElementById('tableContainer').classList.add('hidden');
@@ -742,7 +744,7 @@
 
     // Automatisches Update alle 2 Minuten
     setInterval(() => { if (!document.hidden) loadHistoryData(true); }, REFRESH_MS);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) loadHistoryData(true); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && Date.now() - lastLoadAt >= REFRESH_MS) loadHistoryData(true); });
   </script>
 </body>
 </html>
