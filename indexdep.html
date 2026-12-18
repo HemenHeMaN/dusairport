@@ -353,6 +353,9 @@ h1 { color: var(--heading-color); font-size: 1.4rem; margin: 0; }
     font-family: var(--tf-data); font-size: 27px; color: #fff;
     padding: 3px 10px; border-radius: 2px; font-variant-numeric: tabular-nums;
 }
+.tf-split-mid { display: none; flex: 1; min-width: 0; text-align: center; font-family: var(--tf-display); font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: clamp(14px, 4vw, 24px); line-height: 1.15; color: var(--tf-text); }
+.tf-split.mid .tf-split-mid { display: block; }
+.tf-split.mid .tf-split-item span { display: none; }
 .tf-split-linie b { background: var(--filter-active-linie); }
 .tf-split-charter b { background: var(--filter-active-charter); }
 
@@ -800,6 +803,7 @@ h1 { color: var(--heading-color); font-size: 1.4rem; margin: 0; }
             <h2 class="tf-title" id="tfTitle">Noch zu starten (Alle)</h2>
             <div class="tf-split" id="tfSplit">
                 <div class="tf-split-item tf-split-linie"><span>Terminal A</span><b id="tfDepA">0</b></div>
+                <div class="tf-split-mid" id="tfSplitMid"></div>
                 <div class="tf-split-item tf-split-charter"><b id="tfDepBC">0</b><span>Terminal B/C</span></div>
             </div>
             <div class="tf-remain" id="remainBox3">
@@ -822,6 +826,20 @@ h1 { color: var(--heading-color); font-size: 1.4rem; margin: 0; }
 </button>
 
 <script>
+/* Modus merken (Drehen/Neuladen der App darf nicht zurück auf die andere Seite springen) */
+const MODE_KEY = 'dus_active_mode';
+function setMode(m) { try { localStorage.setItem(MODE_KEY, JSON.stringify({ m: m, t: Date.now() })); } catch (e) {} }
+function getMode() {
+    try {
+        const o = JSON.parse(localStorage.getItem(MODE_KEY) || 'null');
+        if (o && o.m && Date.now() - o.t < 3 * 3600 * 1000) return o.m;
+    } catch (e) {}
+    return null;
+}
+const REDIRECTING = (getMode() === 'arr');
+if (REDIRECTING) { window.location.replace('indexarri.html'); } else { setMode('dep'); }
+setInterval(() => { if (!REDIRECTING) setMode('dep'); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !REDIRECTING) setMode('dep'); });
 const REFRESH_MINUTES = 5;
 const FONT_STEPS = [
     { label: 'S', px: 14 }, { label: 'M', px: 17 }, { label: 'L', px: 20 },
@@ -839,7 +857,7 @@ const STORAGE_KEY = 'dus_font_size';
 const THEME_KEY = 'dus_theme';
 const VIEW_KEY = 'dus_active_view';
 const FLAG_KEY = 'dus_flag_mode';
-const FILTER_KEY = 'dus_active_filter';
+const FILTER_KEY = 'dus_active_filter_dep';
 const TF_FENSTER = 90;
 const DEPARTED_STEPS = [5, 10, 15];   // Reihenfolge beim Tippen im Menü
 const DEPARTED_KEY = 'dus_landed_count';
@@ -1437,7 +1455,7 @@ function updateRemaining() {
     [1, 3].forEach(n => {
         const box = document.getElementById('remainBox' + n);
         if (!box) return;
-        box.classList.toggle('show', show);
+        box.classList.toggle('show', show && !(n === 3 && currentFilter === 'boarding'));
         document.getElementById('remainLabel' + n).textContent = label;
         document.getElementById('remainNum' + n).textContent = list.length;
     });
@@ -1445,8 +1463,27 @@ function updateRemaining() {
     // Tafel-Kopf: Überschrift = Zähler-Text; bei "Gestartet" Terminal A links, Terminal B/C rechts
     const tfTitle = document.getElementById('tfTitle');
     const tfSplit = document.getElementById('tfSplit');
+    const tfMid = document.getElementById('tfSplitMid');
     if (tfTitle && tfSplit) {
-        if (currentFilter === 'departed') {
+        tfSplit.classList.remove('mid');
+        if (currentFilter === 'boarding') {
+            // Gerade Boarding / Rollt: Text mittig, links Terminal A (blau), rechts Terminal B/C (orange)
+            let a = 0, bc = 0;
+            list.forEach(f => { if (f.type === 'Terminal B/C') bc++; else a++; });
+            document.getElementById('tfDepA').textContent = a;
+            document.getElementById('tfDepBC').textContent = bc;
+            const mm = label.match(/^(.*?)\s*(\(nächste [^)]*\))$/);
+            tfMid.textContent = '';
+            tfMid.appendChild(document.createTextNode(mm ? mm[1] : label));
+            if (mm) {
+                const sub = document.createElement('span');
+                sub.className = 'tf-sub';
+                sub.textContent = mm[2];
+                tfMid.appendChild(sub);
+            }
+            tfSplit.classList.add('show', 'mid');
+            tfTitle.style.display = 'none';
+        } else if (currentFilter === 'departed') {
             let a = 0, bc = 0;
             // Gezählt wird genau die angezeigte Liste (letzte 5 / 10 / 15 laut Einstellung)
             getFilteredList().forEach(f => {
@@ -1770,6 +1807,7 @@ requestAnimationFrame(function () {
     const card = document.getElementById('modeFlipCard');
     btn.addEventListener('click', () => {
         card.classList.add('is-flipped');
+        setMode('arr');
         setTimeout(() => { window.location.href = ARRIVALS_URL; }, 450);
     });
     // Zurück-Navigation (Seite aus dem Cache): Button wieder auf Abflüge
