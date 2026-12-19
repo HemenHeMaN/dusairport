@@ -1242,7 +1242,7 @@ function fetchData(url) {
 
 // ---------- Nachtpause: nichts nachladen, solange der Scraper pausiert ----------
 const NIGHT_FROM_MIN = 40;          // ab 00:40 (Scraper läuft bis 00:35)
-const NIGHT_TO_MIN = 3 * 60;           // bis 03:00 (Scraper startet wieder)
+const NIGHT_TO_MIN = 3 * 60;           // bis 05:00 (Scraper startet wieder)
 let nightDismissed = false;
 function isNightPause() {
     const m = berlinMin();
@@ -1274,8 +1274,8 @@ function loadData(force) {
             const hour = Math.floor(berlinMin() / 60);
             let info = `${data.flights.length} Abflüge`;
             if (ageMin > 30) {
-                info = (hour >= 22 || hour < 3)
-                    ? 'Nachtpause, Updates ab ca. 04:00 Uhr'
+                info = (hour >= 22 || hour < 5)
+                    ? 'Nachtpause, Updates ab ca. 05:00 Uhr'
                     : `Achtung: Daten sind ${Math.round(ageMin)} Min. alt`;
             }
             document.getElementById('updateInfo').innerHTML = `Letztes Update: <b>${data.updated_at} Uhr</b> (${data.source})<br>${info}`;
